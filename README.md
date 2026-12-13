@@ -1,4 +1,4 @@
-# USB Vault
+# USB Vault.
 
 A private, password-locked media vault that runs in your phone browser and works offline once installed. Files are encrypted on the device and never uploaded.
 
