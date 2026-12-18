@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Video Feed</title>
+  <title>Offline Video Vault</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#0a0a0a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <style>
@@ -21,13 +21,214 @@
     html, body {
       width: 100%;
       height: 100%;
-      background-color: #000000;
+      background-color: #080808;
       color: #ffffff;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       overflow: hidden;
     }
 
-    /* TikTok-style Vertical Scroll Feed */
+    /* ===================================================
+       1. FAST PIN / LOCK SCREEN (Red & Black)
+       =================================================== */
+    #lockScreen {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #1f0507 0%, #080808 100%);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .lock-icon-box {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(229, 9, 20, 0.15);
+      border: 2px solid #e50914;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      box-shadow: 0 0 20px rgba(229, 9, 20, 0.4);
+    }
+
+    .lock-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    .lock-subtitle {
+      font-size: 13px;
+      color: #aaa;
+      margin-bottom: 24px;
+    }
+
+    .pin-dots {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .pin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #e50914;
+      background: transparent;
+      transition: all 0.2s;
+    }
+
+    .pin-dot.filled {
+      background: #e50914;
+      box-shadow: 0 0 10px #e50914;
+    }
+
+    .pin-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 72px);
+      gap: 16px;
+    }
+
+    .pin-btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #141414;
+      border: 1px solid #2a2a2a;
+      color: #fff;
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+
+    .pin-btn:active {
+      background: #e50914;
+      transform: scale(0.94);
+    }
+
+    .pin-btn.action {
+      font-size: 14px;
+      color: #e50914;
+    }
+
+    /* ===================================================
+       2. TOP BAR & STORAGE STATUS
+       =================================================== */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 12px 16px;
+      padding-top: max(12px, env(safe-area-inset-top));
+      z-index: 100;
+      background: linear-gradient(180deg, rgba(8, 8, 8, 0.95) 0%, rgba(8, 8, 8, 0.4) 75%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: #ffffff;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-title span {
+      color: #e50914;
+    }
+
+    .nav-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 20px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-upload {
+      background: #e50914;
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(229, 9, 20, 0.4);
+    }
+
+    .btn-logout {
+      background: #181818;
+      border: 1px solid #333;
+      color: #ddd;
+    }
+
+    .storage-indicator {
+      font-size: 11px;
+      color: #aaa;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .storage-indicator .dot {
+      width: 7px;
+      height: 7px;
+      background: #00e676;
+      border-radius: 50%;
+      box-shadow: 0 0 6px #00e676;
+    }
+
+    /* Notification Toast (Upload Successful!) */
+    #statusToast {
+      display: none;
+      position: fixed;
+      top: 80px;
+      top: calc(max(16px, env(safe-area-inset-top)) + 60px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #181818;
+      border: 1px solid #e50914;
+      color: #fff;
+      border-radius: 25px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 200;
+      box-shadow: 0 4px 15px rgba(229, 9, 20, 0.35);
+    }
+
+    /* ===================================================
+       3. WIDE YOUTUBE-STYLE VIDEO FEED
+       =================================================== */
     #feed {
       width: 100%;
       height: 100vh;
@@ -50,223 +251,335 @@
       scroll-snap-stop: always;
       position: relative;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: #000000;
+      background: #080808;
       overflow: hidden;
+    }
+
+    /* Wider framing like YouTube, object-fit: contain keeps full video viewable */
+    .video-frame {
+      width: 100%;
+      max-width: 850px;
+      height: 100%;
+      max-height: 85vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background: #000000;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 0 30px rgba(0,0,0,0.8);
     }
 
     video {
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      background: #000000;
+      object-fit: contain; /* Full video visible, wide and uncropped */
+      background: #000;
     }
 
-    /* Top Action Bar */
-    .top-bar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 16px 20px;
-      padding-top: max(16px, env(safe-area-inset-top));
-      z-index: 100;
-      pointer-events: none;
-      background: linear-gradient(180deg, rgba(0, 0, 0, 0.7) 0%, transparent 100%);
-    }
-
-    .app-title {
-      font-size: 19px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      text-shadow: 0 2px 6px rgba(0,0,0,0.8);
-      pointer-events: auto;
-    }
-
-    .upload-btn {
-      pointer-events: auto;
-      background: #fe2c55;
-      color: #fff;
-      border: none;
-      border-radius: 24px;
-      padding: 8px 16px;
-      font-size: 14px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      box-shadow: 0 2px 10px rgba(254, 44, 85, 0.4);
-    }
-
-    /* Queue Status Badge */
-    #queueStatus {
-      display: none;
-      position: fixed;
-      top: 70px;
-      top: calc(max(16px, env(safe-area-inset-top)) + 50px);
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(20, 20, 20, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 20px;
-      padding: 6px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      z-index: 101;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-      color: #25f4ee;
-    }
-
-    /* Right Side Action Buttons (Like TikTok) */
-    .side-bar {
-      position: absolute;
-      right: 12px;
-      bottom: 80px;
-      bottom: calc(80px + env(safe-area-inset-bottom));
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 22px;
-      z-index: 50;
-    }
-
-    .action-btn {
-      background: none;
-      border: none;
-      color: #fff;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      font-size: 12px;
-      cursor: pointer;
-      text-shadow: 0 1px 4px rgba(0,0,0,0.8);
-    }
-
-    .action-btn svg {
-      width: 32px;
-      height: 32px;
-      filter: drop-shadow(0 2px 5px rgba(0,0,0,0.7));
-      transition: transform 0.15s ease;
-    }
-
-    .action-btn:active svg {
-      transform: scale(1.2);
-    }
-
-    .liked svg {
-      fill: #fe2c55 !important;
-    }
-
-    /* Bottom Video Information */
-    .bottom-info {
-      position: absolute;
-      left: 16px;
-      right: 80px;
-      bottom: 24px;
-      bottom: calc(24px + env(safe-area-inset-bottom));
-      z-index: 50;
-      pointer-events: none;
-      text-shadow: 0 1px 4px rgba(0,0,0,0.8);
-    }
-
-    .video-author {
-      font-size: 15px;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-
-    .video-name {
-      font-size: 13px;
-      color: rgba(255, 255, 255, 0.85);
-      line-height: 1.4;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* Center Play/Pause Ripple Indicator */
+    /* Center Play/Pause Indicator */
     .play-indicator {
       position: absolute;
-      width: 72px;
-      height: 72px;
-      background: rgba(0, 0, 0, 0.45);
+      width: 64px;
+      height: 64px;
+      background: rgba(229, 9, 20, 0.6);
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       opacity: 0;
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      transition: opacity 0.2s, transform 0.2s;
       pointer-events: none;
-      z-index: 40;
+      z-index: 20;
     }
 
-    /* Empty Feed Screen */
+    /* Side Buttons */
+    .side-bar {
+      position: absolute;
+      right: 12px;
+      bottom: 90px;
+      bottom: calc(90px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      z-index: 50;
+    }
+
+    .action-btn {
+      background: rgba(18, 18, 18, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.6);
+    }
+
+    .action-btn svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .liked svg {
+      fill: #e50914 !important;
+    }
+
+    /* ===================================================
+       4. SCRUBBER / SEEK BAR (Skip anywhere in video)
+       =================================================== */
+    .controls-overlay {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 16px 20px;
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+      background: linear-gradient(0deg, rgba(8, 8, 8, 0.95) 0%, rgba(8, 8, 8, 0.6) 60%, transparent 100%);
+      z-index: 60;
+    }
+
+    .video-info {
+      margin-bottom: 8px;
+    }
+
+    .video-name {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #fff;
+    }
+
+    .scrubber-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .time-display {
+      font-size: 12px;
+      font-weight: 600;
+      color: #aaa;
+      min-width: 78px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .scrubber {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 3px;
+      background: #2b2b2b;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #e50914;
+      box-shadow: 0 0 6px #e50914;
+      cursor: pointer;
+    }
+
+    /* Empty state */
     .empty-state {
       height: 100vh;
-      height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       padding: 32px;
       text-align: center;
-      gap: 16px;
+      gap: 14px;
     }
 
     .empty-state h2 {
       font-size: 20px;
-      font-weight: 700;
+      font-weight: 800;
     }
 
     .empty-state p {
       font-size: 14px;
-      color: rgba(255,255,255,0.6);
-      max-width: 260px;
+      color: #777;
+      max-width: 270px;
       line-height: 1.5;
     }
   </style>
 </head>
 <body>
 
-  <!-- Top Overlay Bar -->
-  <div class="top-bar">
-    <div class="app-title">Feed</div>
-    <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="12" y1="5" x2="12" y2="19"></line>
-        <line x1="5" y1="12" x2="19" y2="12"></line>
+  <!-- 1. FAST PIN / PASSWORD LOCK SCREEN -->
+  <div id="lockScreen">
+    <div class="lock-icon-box">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="#e50914">
+        <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
       </svg>
-      Upload
-    </button>
+    </div>
+    <div class="lock-title" id="lockTitle">Enter Fast PIN</div>
+    <div class="lock-subtitle" id="lockSubtitle">Quick access to your offline videos</div>
+
+    <div class="pin-dots">
+      <div class="pin-dot" id="dot0"></div>
+      <div class="pin-dot" id="dot1"></div>
+      <div class="pin-dot" id="dot2"></div>
+      <div class="pin-dot" id="dot3"></div>
+    </div>
+
+    <div class="pin-keypad">
+      <button class="pin-btn" onclick="pressPin('1')">1</button>
+      <button class="pin-btn" onclick="pressPin('2')">2</button>
+      <button class="pin-btn" onclick="pressPin('3')">3</button>
+      <button class="pin-btn" onclick="pressPin('4')">4</button>
+      <button class="pin-btn" onclick="pressPin('5')">5</button>
+      <button class="pin-btn" onclick="pressPin('6')">6</button>
+      <button class="pin-btn" onclick="pressPin('7')">7</button>
+      <button class="pin-btn" onclick="pressPin('8')">8</button>
+      <button class="pin-btn" onclick="pressPin('9')">9</button>
+      <button class="pin-btn action" onclick="clearPin()">CLR</button>
+      <button class="pin-btn" onclick="pressPin('0')">0</button>
+      <button class="pin-btn action" onclick="deletePinDigit()">⌫</button>
+    </div>
   </div>
 
-  <!-- Hidden Multi-file Input -->
+  <!-- 2. TOP ACTION & STORAGE STATUS BAR -->
+  <div class="top-bar">
+    <div class="top-row">
+      <div class="brand">
+        <div class="brand-title">RED<span>VAULT</span></div>
+      </div>
+      <div class="nav-actions">
+        <button class="btn btn-upload" onclick="document.getElementById('fileInput').click()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Upload
+        </button>
+        <button class="btn btn-logout" onclick="lockApp()">
+          🔒 Lock
+        </button>
+      </div>
+    </div>
+    <div class="storage-indicator">
+      <div class="dot"></div>
+      <span id="storageLabel">Saved in: Phone Offline Storage (IndexedDB) • 0 Videos</span>
+    </div>
+  </div>
+
+  <!-- Hidden Multi-Video File Input -->
   <input type="file" id="fileInput" accept="video/*" multiple style="display: none;" onchange="handleFilesSelected(event)">
 
-  <!-- Queue Status Badge -->
-  <div id="queueStatus">Queue: 0 remaining</div>
+  <!-- Upload Notification Toast -->
+  <div id="statusToast"></div>
 
-  <!-- Vertical Scroll Feed -->
+  <!-- 3. MAIN VERTICAL FEED -->
   <div id="feed">
     <div class="empty-state" id="emptyState">
-      <h2>No Videos Yet</h2>
-      <p>Tap <strong>+ Upload</strong> to pick one or multiple videos from your phone.</p>
+      <h2>Your Vault is Empty</h2>
+      <p>Tap <strong>Upload</strong> to pick videos from your phone. They will stay saved offline.</p>
     </div>
   </div>
 
   <script>
-    // --- IndexedDB for 100% Offline Storage ---
-    const DB_NAME = 'TikTok_Offline_DB';
+    // ===================================================
+    // 1. FAST PIN / LOCK SYSTEM
+    // ===================================================
+    let enteredPin = "";
+    let savedPin = localStorage.getItem('app_user_pin');
+
+    const lockScreen = document.getElementById('lockScreen');
+    const lockTitle = document.getElementById('lockTitle');
+    const lockSubtitle = document.getElementById('lockSubtitle');
+
+    function updateLockUI() {
+      if (!savedPin) {
+        lockTitle.textContent = "Create 4-Digit PIN";
+        lockSubtitle.textContent = "Set a quick PIN to protect your vault";
+      } else {
+        lockTitle.textContent = "Vault Locked";
+        lockSubtitle.textContent = "Enter your 4-digit PIN to access videos";
+      }
+
+      for (let i = 0; i < 4; i++) {
+        const dot = document.getElementById(`dot${i}`);
+        if (i < enteredPin.length) {
+          dot.classList.add('filled');
+        } else {
+          dot.classList.remove('filled');
+        }
+      }
+    }
+
+    function pressPin(digit) {
+      if (enteredPin.length < 4) {
+        enteredPin += digit;
+        updateLockUI();
+
+        if (enteredPin.length === 4) {
+          setTimeout(verifyPin, 100);
+        }
+      }
+    }
+
+    function clearPin() {
+      enteredPin = "";
+      updateLockUI();
+    }
+
+    function deletePinDigit() {
+      enteredPin = enteredPin.slice(0, -1);
+      updateLockUI();
+    }
+
+    function verifyPin() {
+      if (!savedPin) {
+        savedPin = enteredPin;
+        localStorage.setItem('app_user_pin', savedPin);
+        showToast("✅ PIN Created Successfully!");
+        unlockApp();
+      } else if (enteredPin === savedPin) {
+        unlockApp();
+      } else {
+        showToast("❌ Incorrect PIN. Try again.");
+        clearPin();
+      }
+    }
+
+    function unlockApp() {
+      lockScreen.style.display = "none";
+      clearPin();
+    }
+
+    function lockApp() {
+      document.querySelectorAll('video').forEach(v => v.pause());
+      lockScreen.style.display = "flex";
+      clearPin();
+    }
+
+    updateLockUI();
+
+    // ===================================================
+    // 2. INDEXEDDB (Offline Storage)
+    // ===================================================
+    const DB_NAME = 'RedVault_DB';
     const STORE_NAME = 'videos';
     let dbInstance = null;
 
-    function openDatabase() {
+    function openDB() {
       return new Promise((resolve, reject) => {
         if (dbInstance) return resolve(dbInstance);
         const req = indexedDB.open(DB_NAME, 1);
@@ -284,24 +597,19 @@
       });
     }
 
-    async function saveVideoToOfflineDB(file) {
-      const db = await openDatabase();
+    async function saveVideoToDB(file) {
+      const db = await openDB();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         const store = tx.objectStore(STORE_NAME);
-        const record = {
-          name: file.name,
-          blob: file,
-          date: Date.now()
-        };
-        const req = store.add(record);
+        const req = store.add({ name: file.name, blob: file, date: Date.now() });
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
     }
 
-    async function loadAllOfflineVideos() {
-      const db = await openDatabase();
+    async function loadAllVideosFromDB() {
+      const db = await openDB();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readonly');
         const store = tx.objectStore(STORE_NAME);
@@ -312,7 +620,7 @@
     }
 
     async function deleteVideoFromDB(id) {
-      const db = await openDatabase();
+      const db = await openDB();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         const store = tx.objectStore(STORE_NAME);
@@ -322,63 +630,71 @@
       });
     }
 
-    // --- Upload Queue Management ---
+    // ===================================================
+    // 3. MULTI-VIDEO UPLOAD QUEUE & TOAST
+    // ===================================================
     let uploadQueue = [];
-    let isProcessingQueue = false;
+    let isProcessing = false;
 
-    async function handleFilesSelected(event) {
-      const files = Array.from(event.target.files);
+    function showToast(msg) {
+      const toast = document.getElementById('statusToast');
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3000);
+    }
+
+    async function handleFilesSelected(e) {
+      const files = Array.from(e.target.files);
       if (!files.length) return;
 
-      for (const file of files) {
-        uploadQueue.push(file);
-      }
-      event.target.value = ''; // Reset file input
+      files.forEach(f => uploadQueue.push(f));
+      e.target.value = '';
 
-      updateQueueBadge();
-      if (!isProcessingQueue) {
-        processNextInQueue();
-      }
+      showToast(`Uploading ${files.length} video(s)...`);
+      if (!isProcessing) processQueue();
     }
 
-    function updateQueueBadge() {
-      const badge = document.getElementById('queueStatus');
-      if (uploadQueue.length > 0) {
-        badge.style.display = 'block';
-        badge.textContent = `Queue: ${uploadQueue.length} processing...`;
-      } else {
-        badge.textContent = `Queue: Done!`;
-        setTimeout(() => {
-          badge.style.display = 'none';
-        }, 1800);
-      }
-    }
-
-    async function processNextInQueue() {
+    async function processQueue() {
       if (uploadQueue.length === 0) {
-        isProcessingQueue = false;
-        updateQueueBadge();
+        isProcessing = false;
+        showToast("✅ Uploads Successful! Saved to Phone Vault");
+        updateStorageCount();
         return;
       }
 
-      isProcessingQueue = true;
+      isProcessing = true;
       const file = uploadQueue.shift();
-      updateQueueBadge();
 
       try {
-        const savedId = await saveVideoToOfflineDB(file);
-        appendVideoCard(savedId, file.name, URL.createObjectURL(file));
+        const id = await saveVideoToDB(file);
+        appendVideoCard(id, file.name, URL.createObjectURL(file));
+        updateStorageCount();
       } catch (err) {
-        console.error('Failed to process video file:', err);
+        console.error("Save error:", err);
       }
 
-      processNextInQueue();
+      processQueue();
     }
 
-    // --- DOM Feed & Video Player Creation ---
+    function updateStorageCount() {
+      const count = document.querySelectorAll('.video-card').length;
+      document.getElementById('storageLabel').textContent = 
+        `Saved in: Phone Offline Storage (IndexedDB) • ${count} Video${count === 1 ? '' : 's'}`;
+    }
+
+    // ===================================================
+    // 4. VIDEO CARD, SEEKING & SCRUBBING
+    // ===================================================
     const feed = document.getElementById('feed');
     const emptyState = document.getElementById('emptyState');
-    let isMuted = true; // Mobile browsers require muted autoplay initially
+    let isMuted = false;
+
+    function formatTime(seconds) {
+      if (isNaN(seconds)) return "0:00";
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
 
     function appendVideoCard(id, filename, videoSrc) {
       if (emptyState) emptyState.style.display = 'none';
@@ -388,61 +704,88 @@
       card.dataset.id = id;
 
       card.innerHTML = `
-        <video src="${videoSrc}" loop playsinline webkit-playsinline preload="metadata" ${isMuted ? 'muted' : ''}></video>
-        <div class="play-indicator">
-          <svg width="36" height="36" viewBox="0 0 24 24" fill="#ffffff">
-            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-          </svg>
+        <div class="video-frame">
+          <video src="${videoSrc}" loop playsinline webkit-playsinline preload="metadata" ${isMuted ? 'muted' : ''}></video>
+          <div class="play-indicator">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="#ffffff">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          </div>
+          <div class="side-bar">
+            <button class="action-btn" onclick="toggleLike(this)">
+              <svg viewBox="0 0 24 24" fill="#ffffff">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              </svg>
+            </button>
+            <button class="action-btn" onclick="toggleMuteAll()">
+              <svg class="mute-icon" viewBox="0 0 24 24" fill="#ffffff">
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>
+              </svg>
+            </button>
+            <button class="action-btn" onclick="deleteVideo(${id}, this)">
+              <svg viewBox="0 0 24 24" fill="#ffffff">
+                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+              </svg>
+            </button>
+          </div>
         </div>
-        <div class="side-bar">
-          <button class="action-btn like-btn" onclick="toggleLike(this)">
-            <svg viewBox="0 0 24 24" fill="#ffffff">
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-            </svg>
-            <span>Like</span>
-          </button>
-          <button class="action-btn mute-btn" onclick="toggleMuteAll()">
-            <svg class="sound-icon" viewBox="0 0 24 24" fill="#ffffff">
-              ${isMuted
-                ? '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>'
-                : '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>'}
-            </svg>
-            <span>Sound</span>
-          </button>
-          <button class="action-btn" onclick="removeVideoCard(${id}, this)">
-            <svg viewBox="0 0 24 24" fill="#ffffff">
-              <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
-            </svg>
-            <span>Delete</span>
-          </button>
-        </div>
-        <div class="bottom-info">
-          <div class="video-author">@offline_user</div>
-          <div class="video-name">${escapeHTML(filename)}</div>
+
+        <!-- Seeking / Controls Overlay -->
+        <div class="controls-overlay">
+          <div class="video-info">
+            <div class="video-name">${escapeHTML(filename)}</div>
+          </div>
+          <div class="scrubber-container">
+            <input type="range" class="scrubber" value="0" min="0" max="100" step="0.1">
+            <div class="time-display">0:00 / 0:00</div>
+          </div>
         </div>
       `;
 
-      // Tap card to Play/Pause
       const video = card.querySelector('video');
+      const scrubber = card.querySelector('.scrubber');
+      const timeDisplay = card.querySelector('.time-display');
       const indicator = card.querySelector('.play-indicator');
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('.side-bar') || e.target.closest('.top-bar')) return;
+
+      // Update seek bar as video plays
+      video.addEventListener('timeupdate', () => {
+        if (!scrubber.matches(':active') && video.duration) {
+          scrubber.value = (video.currentTime / video.duration) * 100;
+          timeDisplay.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+        }
+      });
+
+      video.addEventListener('loadedmetadata', () => {
+        timeDisplay.textContent = `0:00 / ${formatTime(video.duration)}`;
+      });
+
+      // Scrub / Skip anywhere in the video
+      scrubber.addEventListener('input', () => {
+        if (video.duration) {
+          video.currentTime = (scrubber.value / 100) * video.duration;
+          timeDisplay.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+        }
+      });
+
+      // Prevent scrubber dragging from scrolling the feed
+      scrubber.addEventListener('touchstart', (e) => e.stopPropagation());
+      scrubber.addEventListener('touchmove', (e) => e.stopPropagation());
+
+      // Tap card to play/pause
+      card.querySelector('.video-frame').addEventListener('click', (e) => {
+        if (e.target.closest('.side-bar')) return;
         if (video.paused) {
           video.play();
-          showPlayIndicator(indicator, false);
+          indicator.style.opacity = '0';
         } else {
           video.pause();
-          showPlayIndicator(indicator, true);
+          indicator.style.opacity = '1';
         }
       });
 
       feed.appendChild(card);
       observer.observe(card);
-    }
-
-    function showPlayIndicator(indicator, isPaused) {
-      indicator.style.opacity = isPaused ? '1' : '0';
-      indicator.style.transform = isPaused ? 'scale(1)' : 'scale(1.3)';
+      updateStorageCount();
     }
 
     function toggleLike(btn) {
@@ -452,74 +795,56 @@
     function toggleMuteAll() {
       isMuted = !isMuted;
       document.querySelectorAll('video').forEach(v => v.muted = isMuted);
-      document.querySelectorAll('.mute-btn svg').forEach(svg => {
-        svg.innerHTML = isMuted
-          ? '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>'
-          : '<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>';
-      });
     }
 
-    async function removeVideoCard(id, btn) {
+    async function deleteVideo(id, btn) {
       const card = btn.closest('.video-card');
       observer.unobserve(card);
       card.remove();
       await deleteVideoFromDB(id);
+      updateStorageCount();
+      showToast("Video Deleted");
 
       if (!document.querySelectorAll('.video-card').length && emptyState) {
         emptyState.style.display = 'flex';
       }
     }
 
-    function escapeHTML(str) {
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    function escapeHTML(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // --- IntersectionObserver for Auto-play / Auto-pause ---
+    // Auto play / pause when scrolling
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
-        const video = entry.target.querySelector('video');
-        if (!video) return;
-
+        const v = entry.target.querySelector('video');
+        if (!v) return;
         if (entry.isIntersecting) {
-          video.currentTime = 0;
-          const playPromise = video.play();
-          if (playPromise !== undefined) {
-            playPromise.catch(() => {
-              // If unmuted autoplay fails due to browser policy, mute and play
-              video.muted = true;
-              video.play();
-            });
-          }
+          v.play().catch(() => { v.muted = true; v.play(); });
         } else {
-          video.pause();
+          v.pause();
         }
       });
-    }, {
-      root: feed,
-      threshold: 0.6 // Trigger when 60% of the video is on-screen
-    });
+    }, { root: feed, threshold: 0.6 });
 
-    // --- On App Startup: Load Offline Videos ---
+    // Load saved videos on startup
     window.addEventListener('DOMContentLoaded', async () => {
       try {
-        const savedVideos = await loadAllOfflineVideos();
-        if (savedVideos && savedVideos.length > 0) {
-          savedVideos.forEach(v => {
-            const url = URL.createObjectURL(v.blob);
-            appendVideoCard(v.id, v.name, url);
+        const saved = await loadAllVideosFromDB();
+        if (saved && saved.length > 0) {
+          saved.forEach(item => {
+            appendVideoCard(item.id, item.name, URL.createObjectURL(item.blob));
           });
         }
       } catch (err) {
-        console.error('Error loading saved videos from IndexedDB:', err);
+        console.error(err);
       }
     });
 
-    // --- Service Worker Registration for Offline Caching ---
+    // Offline Service Worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(err => {
-          console.log('Service Worker registration failed:', err);
-        });
+        navigator.serviceWorker.register('./sw.js').catch(console.error);
       });
     }
   </script>
